@@ -1,0 +1,77 @@
+services:
+
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: docvault_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER:     docvault
+      POSTGRES_PASSWORD: docvault_pass
+      POSTGRES_DB:       docvault
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test:     ["CMD-SHELL", "pg_isready -U docvault -d docvault"]
+      interval: 5s
+      timeout:  5s
+      retries:  15
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: docvault_ollama
+    restart: unless-stopped
+    volumes:
+      - ollama_data:/root/.ollama
+    ports:
+      - "11434:11434"
+    healthcheck:
+      test:     ["CMD-SHELL", "curl -sf http://localhost:11434/api/tags || exit 1"]
+      interval: 15s
+      timeout:  10s
+      retries:  20
+      start_period: 60s
+
+  backend:
+    build:
+      context:    .
+      dockerfile: docker/Dockerfile
+    container_name: docvault_backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL:    postgresql+asyncpg://docvault:docvault_pass@db:5432/docvault
+      OLLAMA_BASE_URL: http://ollama:11434
+      UPLOAD_DIR:      /app/uploads
+      SCAN_FOLDER:     /mnt/records
+    volumes:
+      - uploads_data:/app/uploads
+      - /home/marshall/myrecords:/mnt/records:ro
+
+  caddy:
+    image: caddy:alpine
+    container_name: docvault_caddy
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+      - "443:443"
+      - "8080:8080"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_certs:/config
+
+volumes:
+  postgres_data:
+  ollama_data:
+  uploads_data:
+  caddy_data:
+  caddy_certs:
