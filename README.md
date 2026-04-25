@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # DocVault AI — 100% Open Source RAG System
 
 No paid APIs. No Anthropic. No OpenAI. Runs entirely on your own hardware.
@@ -153,3 +154,7 @@ PDF · DOCX · DOC · PPTX · TXT · MD · CSV · XLSX · XLS · JSON · PNG · 
 | `chunks`        | Text chunks with `vector(768)` embeddings       |
 | `chat_sessions` | Chat sessions                                   |
 | `chat_messages` | Full history with source citations              |
+=======
+# RAG
+AI LLM
+>>>>>>> 04a31c0c3d51ac5ac2bb3170f604ee4c25fc51e7
